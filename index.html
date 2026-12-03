@@ -13,7 +13,7 @@
   body{background:#0f172a;color:white;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
   h1{font-size:32px;margin-bottom:5px}
   p{color:#94a3b8;margin-bottom:30px}
-  #micBtn{width:160px;height:160px;border-radius:50%;border:none;background:#22c55e;font-size:70px;cursor:pointer;box-shadow:0 0 0 0 rgba(34,197,94,.5)}
+  #micBtn{width:160px;height:160px;border-radius:50%;border:none;background:#22c55e;font-size:70px;cursor:pointer}
   #micBtn.listening{animation:pulse 1s infinite;background:#ef4444}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}100%{box-shadow:0 0 0 30px rgba(239,68,68,0)}}
   #status{margin-top:25px;font-size:18px;min-height:28px}
@@ -34,6 +34,7 @@
     - "Buka YouTube"<br>
     - "Buka Instagram"<br>
     - "Buka TikTok"<br>
+    - "Buka Maps"<br>
     - "Buka Google"<br>
     - "Cari kucing lucu"
   </div>
@@ -41,6 +42,21 @@
   const micBtn = document.getElementById('micBtn');
   const statusEl = document.getElementById('status');
   const resultEl = document.getElementById('result');
+
+  // CARA BUKA BARU BIAR GAK KE-BLOCK CHROME
+  function buka(url, nama){
+    statusEl.textContent = 'Membuka ' + nama + '...';
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Cadangan kalo masih ke-block, paksa pindah tab
+    setTimeout(()=>{ if(document.hasFocus()){ window.location.href = url; } }, 800);
+  }
+
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SpeechRecognition){
     statusEl.textContent = "Browser ini belum support suara, pakai Chrome ya";
@@ -57,40 +73,41 @@
     };
     rec.onresult = (e) => {
       const text = e.results[0][0].transcript.toLowerCase();
-      resultEl.textContent = '"' + text + '"';
-      statusEl.textContent = 'Oke, lagi diproses...';
+      resultEl.textContent = 'Kamu bilang: "' + text + '"';
       jalankan(text);
     };
     rec.onend = () => { micBtn.classList.remove('listening'); micBtn.textContent='🎤'; };
     rec.onerror = () => { micBtn.classList.remove('listening'); micBtn.textContent='🎤'; statusEl.textContent='Gak kedengeran, coba lagi'; };
   }
+
   function jalankan(t){
-    if(t.includes('whatsapp') || t.includes('wa')){
-      statusEl.textContent = 'Membuka WhatsApp...';
-      window.open('https://wa.me/', '_blank');
-    } else if(t.includes('youtube')){
-      statusEl.textContent = 'Membuka YouTube...';
-      window.open('https://www.youtube.com', '_blank');
-    } else if(t.includes('instagram') || t.includes('ig')){
-      statusEl.textContent = 'Membuka Instagram...';
-      window.open('https://www.instagram.com', '_blank');
-    } else if(t.includes('tiktok')){
-      statusEl.textContent = 'Membuka TikTok...';
-      window.open('https://www.tiktok.com', '_blank');
-    } else if(t.includes('google')){
-      statusEl.textContent = 'Membuka Google...';
-      window.open('https://www.google.com', '_blank');
-    } else if(t.includes('cari')){
-      const q = t.replace('cari','').trim();
-      statusEl.textContent = 'Mencari: ' + q;
-      window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank');
+    // dibersihin biar gampang dikenali
+    t = t.replace(/tolong|buka kan|bukain|buka/g, '').trim();
+
+    if(t.includes('wa') || t.includes('whatsapp') || t.includes('wasap') || t.includes('whatsap')){
+      buka('https://wa.me/', 'WhatsApp');
+    } else if(t.includes('yutub') || t.includes('youtube') || t.includes('youtub') || t.includes('yt')){
+      buka('https://www.youtube.com', 'YouTube');
+    } else if(t.includes('instagram') || t.includes('ig') || t.includes('insta')){
+      buka('https://www.instagram.com', 'Instagram');
+    } else if(t.includes('tiktok') || t.includes('tik tok') || t.includes('tiktod')){
+      buka('https://www.tiktok.com', 'TikTok');
+    } else if(t.includes('maps') || t.includes('map') || t.includes('peta')){
+      buka('https://www.google.com/maps', 'Maps');
+    } else if(t.includes('google') || t.includes('gugel')){
+      buka('https://www.google.com', 'Google');
+    } else if(t.includes('cari') || t.includes('search')){
+      const q = t.replace('cari','').replace('search','').trim();
+      buka('https://www.google.com/search?q=' + encodeURIComponent(q), 'Hasil cari: ' + q);
+    } else if(t.includes('spotify') || t.includes('musik') || t.includes('lagu')){
+      buka('https://open.spotify.com', 'Spotify');
+    } else if(t.includes('shopee')){
+      buka('https://shopee.co.id', 'Shopee');
     } else {
-      statusEl.textContent = 'Perintah belum dikenali, coba "Buka WhatsApp"';
+      statusEl.textContent = 'Kedengeran "' + t + '" tapi belum ngerti, coba lagi "Buka YouTube"';
     }
   }
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js');
-  }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
