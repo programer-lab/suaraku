@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuaraKu - Buka Aplikasi Pakai Suara</title>
+<!-- INI KUNCI BIAR BISA JADI APLIKASI -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SuaraKu">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:#fff;text-align:center;padding:20px;min-height:100vh}
+h1{font-size:24px;margin:10px 0 5px}
+p{color:#94a3b8;font-size:14px}
+.mic{width:160px;height:160px;border-radius:50%;border:none;background:#22c55e;font-size:60px;cursor:pointer;margin:20px 0 10px}
+.mic.mendengarkan{background:#ef4444}
+#status{font-size:18px;font-weight:bold;min-height:26px}
+#hasil{font-size:15px;color:#a5f3fc;background:#1e293b;padding:12px;border-radius:10px;margin:15px 0;min-height:45px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:420px;margin:0 auto}
+button.app{background:#1e293b;color:#fff;border:1px solid #334155;padding:14px;border-radius:12px;font-size:14px;cursor:pointer}
+.btn-install{background:#2563eb;color:#fff;border:none;padding:14px 20px;border-radius:12px;font-weight:bold;width:100%;max-width:420px;margin:10px auto;display:none;cursor:pointer}
+small{color:#64748b;display:block;margin-top:15px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>🎤 SuaraKu</h1>
+<p>Buka Aplikasi Pakai Suara<br><b>"Buka WhatsApp" / "Buka YouTube"</b></p>
+
+<button class="btn-install" id="btnInstall">📲 INSTALL JADI APLIKASI</button>
+
+<button class="mic" id="btnMic" onclick="mulai()">🎤</button>
+<div id="status">Klik mic untuk mulai</div>
+<div id="hasil">Perintahmu akan muncul di sini...</div>
+
+<div class="grid">
+  <button class="app" onclick="buka('whatsapp')">💬 WhatsApp</button>
+  <button class="app" onclick="buka('instagram')">📸 Instagram</button>
+  <button class="app" onclick="buka('youtube')">▶️ YouTube</button>
+  <button class="app" onclick="buka('tiktok')">🎵 TikTok</button>
+  <button class="app" onclick="buka('maps')">🗺️ Maps</button>
+  <button class="app" onclick="buka('chrome')">🌐 Chrome</button>
+</div>
+<small>Kalau tombol Install tidak muncul, pakai cara manual di bawah.</small>
+
+<script>
+// Daftarkan Service Worker biar bisa jadi aplikasi
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+// Tombol Install otomatis
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btnInstall').style.display='block';
+});
+document.getElementById('btnInstall').onclick = async ()=>{
+  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; }
+  else { alert('Klik titik 3 di Chrome > Tambahkan ke Layar Utama / Install Aplikasi'); }
+};
+
+const apps = {
+  whatsapp: { app: 'whatsapp://send', web: 'https://wa.me/' },
+  instagram: { app: 'instagram://app', web: 'https://instagram.com/' },
+  youtube: { app: 'vnd.youtube://', web: 'https://youtube.com/' },
+  tiktok: { app: 'snssdk1128://', web: 'https://tiktok.com/' },
+  maps: { app: 'geo:0,0?q=Jakarta', web: 'https://maps.google.com/' },
+  chrome: { app: 'googlechrome://', web: 'https://google.com/' },
+};
+function buka(nama){
+  document.getElementById('hasil').innerText = 'Membuka ' + nama + '...';
+  document.getElementById('status').innerText = '✅ Membuka ' + nama;
+  let a = apps[nama];
+  window.location.href = a.app;
+  setTimeout(()=>{ window.open(a.web, '_blank'); }, 1200);
+  try{ let u = new SpeechSynthesisUtterance('Membuka '+nama); u.lang='id-ID'; speechSynthesis.speak(u);}catch(e){}
+}
+function mulai(){
+  if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){ alert('Harus pakai Google Chrome ya'); return; }
+  let Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = new Rec(); rec.lang='id-ID';
+  document.getElementById('btnMic').classList.add('mendengarkan');
+  document.getElementById('status').innerText='🎧 Mendengarkan... ngomong sekarang!';
+  rec.start();
+  rec.onresult = function(e){
+    let teks = e.results[0][0].transcript.toLowerCase();
+    document.getElementById('hasil').innerText='Kamu bilang: "'+teks+'"';
+    document.getElementById('btnMic').classList.remove('mendengarkan');
+    if(teks.includes('whatsapp')||teks.includes('wa')) buka('whatsapp');
+    else if(teks.includes('instagram')||teks.includes('ig')) buka('instagram');
+    else if(teks.includes('youtube')||teks.includes('yutub')) buka('youtube');
+    else if(teks.includes('tiktok')) buka('tiktok');
+    else if(teks.includes('maps')||teks.includes('peta')) buka('maps');
+    else if(teks.includes('chrome')) buka('chrome');
+    else document.getElementById('status').innerText='❌ Gak ngerti, coba: "Buka WhatsApp"';
+  };
+  rec.onend=()=>document.getElementById('btnMic').classList.remove('mendengarkan');
+}
+</script>
+</body>
+</html>
